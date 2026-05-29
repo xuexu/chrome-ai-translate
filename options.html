@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AI 网页翻译设置</title>
+    <link rel="stylesheet" href="options.css">
+  </head>
+  <body>
+    <main class="shell">
+      <section class="hero">
+        <p class="eyebrow">Manifest V3 扩展</p>
+        <h1>AI 网页翻译</h1>
+        <p class="lede">配置一次 AI 接口后，即可在任意网页通过悬浮按钮原位翻译当前可见文本。</p>
+      </section>
+
+      <form id="optionsForm" class="panel" autocomplete="off">
+        <div class="grid two">
+          <label class="field">
+            <span>API 格式</span>
+            <select id="provider" name="provider">
+              <option value="openai">OpenAI 兼容</option>
+              <option value="anthropic">Anthropic Messages</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>模型名称</span>
+            <input id="model" name="model" type="text" placeholder="gpt-5.4-mini">
+          </label>
+        </div>
+
+        <label class="field">
+          <span>BaseURL</span>
+          <input id="baseUrl" name="baseUrl" type="url" placeholder="支持OpenAI/Anthropic格式，OpenAI需以v1结尾">
+        </label>
+
+        <label class="field">
+          <span>API Key 密钥</span>
+          <input id="apiKey" name="apiKey" type="password" placeholder="sk-..." spellcheck="false">
+        </label>
+
+        <div class="grid two">
+          <label class="field">
+            <span>源语言</span>
+            <select id="sourceLanguage" name="sourceLanguage"></select>
+          </label>
+
+          <label class="field">
+            <span>目标语言</span>
+            <select id="targetLanguage" name="targetLanguage"></select>
+          </label>
+        </div>
+
+        <label class="field">
+          <span>系统提示词</span>
+          <textarea id="systemPrompt" name="systemPrompt" rows="7" spellcheck="false"></textarea>
+        </label>
+
+        <div class="actions">
+          <button id="saveButton" class="primary" type="submit">保存设置</button>
+          <button id="testButton" type="button">测试连接</button>
+          <button id="resetButton" type="button">恢复默认</button>
+        </div>
+
+        <output id="status" class="status" aria-live="polite"></output>
+      </form>
+    </main>
+
+    <script src="options.js"></script>
+  </body>
+</html>

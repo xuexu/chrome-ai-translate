@@ -1,0 +1,37 @@
+{
+  "manifest_version": 3,
+  "name": "AI 网页翻译",
+  "version": "0.1.0",
+  "description": "使用可配置 AI 服务原位翻译网页可见文本。",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": false
+    }
+  ],
+  "options_page": "options.html",
+  "action": {
+    "default_title": "AI 网页翻译",
+    "default_popup": "popup.html"
+  }
+}
