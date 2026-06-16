@@ -28,6 +28,12 @@
             <span>模型名称</span>
             <input id="model" name="model" type="text" placeholder="gpt-5.4-mini">
           </label>
+
+          <label class="field">
+            <span>翻译并发数</span>
+            <input id="concurrency" name="concurrency" type="number" min="1" max="12" step="1" inputmode="numeric" placeholder="3">
+            <small class="hint">同时发送的翻译批次数，建议 2-4；过高可能触发接口限流。</small>
+          </label>
         </div>
 
         <label class="field">

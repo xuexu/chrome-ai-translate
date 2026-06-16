@@ -16,4 +16,5 @@
 - 支持 OpenAI 兼容 Chat Completions 和 Anthropic Messages API。
 - 注入 closed Shadow DOM 悬浮按钮，避免被网页样式污染。
 - 优先翻译当前可见文本，滚动时懒加载翻译进入视口的新文本。
+- 设置页可配置翻译并发数，并行发送多个批次以提升大页面翻译速度。
 - 在内存中备份原文，再次点击悬浮按钮即可还原页面。

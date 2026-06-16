@@ -92,6 +92,12 @@ h1 {
   text-transform: uppercase;
 }
 
+.hint {
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
 input,
 select,
 textarea {

@@ -1,10 +1,14 @@
 const CONFIG_KEY = "aitrans_config";
+const DEFAULT_CONCURRENCY = 3;
+const MIN_CONCURRENCY = 1;
+const MAX_CONCURRENCY = 12;
 
 const DEFAULT_CONFIG = {
   provider: "openai",
   baseUrl: "https://api-xjp.1314510.xyz/v1",
   apiKey: "",
   model: "gpt-5.4-mini",
+  concurrency: DEFAULT_CONCURRENCY,
   systemPrompt: "请自然、准确地翻译网页文本，同时保留语气、标点、占位符、行内代码、URL、数字以及首尾空白。",
   sourceLanguage: "auto",
   targetLanguage: "zh-CN"
@@ -119,6 +123,7 @@ function normalizeConfig(rawConfig = {}) {
   config.baseUrl = String(config.baseUrl || "").trim().replace(/\/+$/, "");
   config.apiKey = String(config.apiKey || "").trim();
   config.model = String(config.model || "").trim();
+  config.concurrency = normalizeConcurrency(config.concurrency);
   config.systemPrompt = String(config.systemPrompt || "").trim() || DEFAULT_CONFIG.systemPrompt;
   config.sourceLanguage = String(config.sourceLanguage || "auto");
   config.targetLanguage = String(config.targetLanguage || DEFAULT_CONFIG.targetLanguage);
@@ -136,6 +141,14 @@ function normalizeConfig(rawConfig = {}) {
   }
 
   return config;
+}
+
+function normalizeConcurrency(value) {
+  const parsed = Number.parseInt(value, 10);
+  if (!Number.isFinite(parsed)) {
+    return DEFAULT_CONCURRENCY;
+  }
+  return Math.min(MAX_CONCURRENCY, Math.max(MIN_CONCURRENCY, parsed));
 }
 
 function inferProvider(config) {

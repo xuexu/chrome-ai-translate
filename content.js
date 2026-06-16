@@ -6,6 +6,7 @@
   }
   window.__AITRANS_CONTENT_LOADED__ = true;
 
+  const CONFIG_KEY = "aitrans_config";
   const POSITION_KEY = "aitrans_floating_position";
   const HOST_ATTR = "data-aitrans-host";
   const BLACKLIST_SELECTOR = [
@@ -32,6 +33,9 @@
 
   const MAX_BATCH_ITEMS = 28;
   const MAX_BATCH_CHARS = 3200;
+  const DEFAULT_CONCURRENCY = 3;
+  const MIN_CONCURRENCY = 1;
+  const MAX_CONCURRENCY = 12;
   const VIEWPORT_MARGIN = 320;
   const MUTATION_DEBOUNCE_MS = 280;
   const RESCAN_DEBOUNCE_MS = 180;
@@ -60,7 +64,8 @@
   const state = {
     enabled: false,
     mode: "idle",
-    activeRequests: 0
+    activeRequests: 0,
+    generation: 0
   };
 
   let ui = null;
@@ -68,6 +73,7 @@
   let mutationObserver = null;
   let queueTimer = 0;
   let queueBusy = false;
+  let translationConcurrency = DEFAULT_CONCURRENCY;
   let applyingOwnMutation = false;
   let mutationTimer = 0;
   let rescanTimer = 0;
@@ -79,6 +85,7 @@
   function boot() {
     injectFloatingButton();
     setupRuntimeMessages();
+    setupConfigSync();
     setupNavigationAndInteractionRescan();
 
     if (document.documentElement) {
@@ -103,6 +110,21 @@
       }
 
       return false;
+    });
+  }
+
+  function setupConfigSync() {
+    loadTranslationConcurrency();
+
+    chrome.storage.onChanged.addListener((changes, areaName) => {
+      if (areaName !== "local" || !changes[CONFIG_KEY]) {
+        return;
+      }
+
+      translationConcurrency = normalizeConcurrency(changes[CONFIG_KEY].newValue?.concurrency);
+      if (state.enabled) {
+        scheduleQueue();
+      }
     });
   }
 
@@ -435,6 +457,7 @@
     }
 
     state.enabled = true;
+    state.generation += 1;
     ui?.setMode("translating", "正在翻译可见文本...");
     await startVisibleTranslation();
   }
@@ -457,6 +480,7 @@
 
   function restoreOriginalText() {
     state.enabled = false;
+    state.generation += 1;
     pendingNodes.clear();
     applyingOwnMutation = true;
 
@@ -477,7 +501,6 @@
       applyingOwnMutation = false;
     }, 0);
 
-    state.activeRequests = 0;
     ui?.setMode("idle", "已还原原文。");
   }
 
@@ -802,7 +825,7 @@
     queueTimer = setTimeout(processQueue, 80);
   }
 
-  async function processQueue() {
+  function processQueue() {
     if (queueBusy || !state.enabled) {
       return;
     }
@@ -810,16 +833,20 @@
     queueBusy = true;
 
     try {
-      while (state.enabled && pendingNodes.size) {
+      while (state.enabled && pendingNodes.size && state.activeRequests < translationConcurrency) {
         const batch = takeBatch();
         if (!batch.length) {
           break;
         }
-        await translateNodeBatch(batch);
+        translateNodeBatch(batch, state.generation);
       }
     } finally {
       queueBusy = false;
-      if (state.enabled && state.activeRequests === 0 && state.mode !== "error") {
+      if (state.enabled && pendingNodes.size && state.activeRequests < translationConcurrency) {
+        scheduleQueue();
+      }
+
+      if (state.enabled && state.activeRequests === 0 && !pendingNodes.size && state.mode !== "error") {
         ui?.setMode("translated", "可见文本已翻译。继续滚动会自动翻译更多内容。");
       }
     }
@@ -854,7 +881,7 @@
     return batch;
   }
 
-  async function translateNodeBatch(batch) {
+  async function translateNodeBatch(batch, generation) {
     state.activeRequests += 1;
     ui?.setMode("translating");
 
@@ -870,13 +897,41 @@
         throw new Error(response?.error?.message || "翻译请求失败。");
       }
 
-      applyTranslations(batch, response.translations || []);
+      if (generation === state.generation) {
+        applyTranslations(batch, response.translations || []);
+      }
     } catch (error) {
-      batch.forEach(({ node }) => nodeState.set(node, "failed"));
-      ui?.setMode("error", error.message || "翻译失败。");
+      if (generation === state.generation) {
+        batch.forEach(({ node }) => nodeState.set(node, "failed"));
+        ui?.setMode("error", error.message || "翻译失败。");
+      }
     } finally {
-      state.activeRequests -= 1;
+      state.activeRequests = Math.max(0, state.activeRequests - 1);
+      if (state.enabled && generation === state.generation && pendingNodes.size) {
+        scheduleQueue();
+      }
+      if (state.enabled && generation === state.generation && state.activeRequests === 0 && !pendingNodes.size && state.mode !== "error") {
+        ui?.setMode("translated", "可见文本已翻译。继续滚动会自动翻译更多内容。");
+      }
     }
+  }
+
+  function loadTranslationConcurrency() {
+    getLocal(CONFIG_KEY)
+      .then((items) => {
+        translationConcurrency = normalizeConcurrency(items[CONFIG_KEY]?.concurrency);
+      })
+      .catch(() => {
+        translationConcurrency = DEFAULT_CONCURRENCY;
+      });
+  }
+
+  function normalizeConcurrency(value) {
+    const parsed = Number.parseInt(value, 10);
+    if (!Number.isFinite(parsed)) {
+      return DEFAULT_CONCURRENCY;
+    }
+    return Math.min(MAX_CONCURRENCY, Math.max(MIN_CONCURRENCY, parsed));
   }
 
   function markTextNodeChanged(node) {

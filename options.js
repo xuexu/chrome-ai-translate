@@ -1,10 +1,14 @@
 const CONFIG_KEY = "aitrans_config";
+const DEFAULT_CONCURRENCY = 3;
+const MIN_CONCURRENCY = 1;
+const MAX_CONCURRENCY = 12;
 
 const DEFAULT_CONFIG = {
   provider: "openai",
   baseUrl: "https://api-xjp.1314510.xyz/v1",
   apiKey: "",
   model: "gpt-5.4-mini",
+  concurrency: DEFAULT_CONCURRENCY,
   systemPrompt: "请自然、准确地翻译网页文本，同时保留语气、标点、占位符、行内代码、URL、数字以及首尾空白。",
   sourceLanguage: "auto",
   targetLanguage: "zh-CN"
@@ -96,6 +100,7 @@ function readForm() {
     baseUrl: form.baseUrl.value.trim(),
     apiKey: form.apiKey.value.trim(),
     model: form.model.value.trim(),
+    concurrency: normalizeConcurrency(form.concurrency.value),
     systemPrompt: form.systemPrompt.value.trim(),
     sourceLanguage: form.sourceLanguage.value,
     targetLanguage: form.targetLanguage.value
@@ -144,6 +149,14 @@ async function testConnection() {
 function setStatus(message, type) {
   statusEl.textContent = message;
   statusEl.className = `status ${type || ""}`.trim();
+}
+
+function normalizeConcurrency(value) {
+  const parsed = Number.parseInt(value, 10);
+  if (!Number.isFinite(parsed)) {
+    return DEFAULT_CONCURRENCY;
+  }
+  return Math.min(MAX_CONCURRENCY, Math.max(MIN_CONCURRENCY, parsed));
 }
 
 function escapeHtml(value) {
