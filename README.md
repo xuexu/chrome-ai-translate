@@ -14,6 +14,7 @@
 
 - 使用后台 Service Worker 代理跨域 AI 请求。
 - 支持 OpenAI 兼容 Chat Completions 和 Anthropic Messages API。
+- 设置页可保存多份配置档案，并快速切换当前激活配置。
 - 注入 closed Shadow DOM 悬浮按钮，避免被网页样式污染。
 - 优先翻译当前可见文本，滚动时懒加载翻译进入视口的新文本。
 - 设置页可配置翻译并发数，并行发送多个批次以提升大页面翻译速度。

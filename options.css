@@ -69,6 +69,21 @@ h1 {
   backdrop-filter: blur(18px);
 }
 
+.profile-panel {
+  margin-bottom: 24px;
+  padding: 18px;
+  border: 1px solid rgba(15, 124, 104, 0.18);
+  border-radius: 22px;
+  background: rgba(15, 124, 104, 0.06);
+}
+
+.profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
 .grid {
   display: grid;
   gap: 18px;
@@ -163,6 +178,15 @@ button.primary {
   color: white;
 }
 
+button.danger {
+  border-color: rgba(180, 35, 24, 0.28);
+  color: var(--danger);
+}
+
+button.danger:hover {
+  background: rgba(180, 35, 24, 0.08);
+}
+
 .status {
   display: block;
   min-height: 24px;
@@ -190,6 +214,10 @@ button.primary {
   }
 
   .actions button {
+    width: 100%;
+  }
+
+  .profile-actions button {
     width: 100%;
   }
 }

@@ -11,10 +11,30 @@
       <section class="hero">
         <p class="eyebrow">Manifest V3 扩展</p>
         <h1>AI 网页翻译</h1>
-        <p class="lede">配置一次 AI 接口后，即可在任意网页通过悬浮按钮原位翻译当前可见文本。</p>
+        <p class="lede">保存多份 AI 接口配置，并快速切换当前激活配置。激活后的配置会立即用于网页翻译。</p>
       </section>
 
       <form id="optionsForm" class="panel" autocomplete="off">
+        <section class="profile-panel" aria-label="配置档案">
+          <div class="grid two">
+            <label class="field">
+              <span>配置档案</span>
+              <select id="profileSelect" name="profileSelect"></select>
+            </label>
+
+            <label class="field">
+              <span>配置名称</span>
+              <input id="profileName" name="profileName" type="text" maxlength="80" placeholder="例如：默认 OpenAI">
+            </label>
+          </div>
+
+          <div class="profile-actions">
+            <button id="activateProfileButton" class="primary" type="button">激活所选配置</button>
+            <button id="saveAsProfileButton" type="button">另存为新配置</button>
+            <button id="deleteProfileButton" class="danger" type="button">删除配置</button>
+          </div>
+        </section>
+
         <div class="grid two">
           <label class="field">
             <span>API 格式</span>
@@ -38,7 +58,7 @@
 
         <label class="field">
           <span>BaseURL</span>
-          <input id="baseUrl" name="baseUrl" type="url" placeholder="支持OpenAI/Anthropic格式，OpenAI需以v1结尾">
+          <input id="baseUrl" name="baseUrl" type="url" placeholder="支持 OpenAI / Anthropic 格式，OpenAI 建议以 /v1 结尾">
         </label>
 
         <label class="field">
@@ -64,9 +84,9 @@
         </label>
 
         <div class="actions">
-          <button id="saveButton" class="primary" type="submit">保存设置</button>
+          <button id="saveButton" class="primary" type="submit">保存当前配置</button>
           <button id="testButton" type="button">测试连接</button>
-          <button id="resetButton" type="button">恢复默认</button>
+          <button id="resetButton" type="button">恢复当前配置为默认值</button>
         </div>
 
         <output id="status" class="status" aria-live="polite"></output>
