@@ -1,6 +1,8 @@
+
+
 # AI 网页翻译
 
-基于 Manifest V3 的 Chrome AI 网页翻译插件，支持在网页中原位翻译可见文本。
+基于 Manifest V3 的 Chrome AI 网页翻译插件，支持在 http/https 网页中原位翻译可见文本。
 
 ## 在 Chrome 中加载
 
