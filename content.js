@@ -1236,6 +1236,7 @@
       "z-index: 2147483647",
       "pointer-events: auto",
       "isolation: isolate",
+      "transition: transform 220ms ease",
       "display: none"
     ].join("; ");
 
@@ -1254,6 +1255,9 @@
         }
         .ball:hover { transform: translateY(-2px) scale(1.02); }
         .ball:active { cursor: grabbing; transform: scale(0.97); }
+        .ball[data-collapsed="true"] {
+          opacity: 0.82; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+        }
         .ball[data-state="translating"] {
           background: linear-gradient(145deg, #1c73c9, #0f4f94);
           animation: breathe 900ms ease-in-out infinite alternate;
@@ -1296,11 +1300,38 @@
   function createFloatingController(host, ball, tip) {
     const size = 58;
     const edge = 18;
+    const peek = 14; // 收起时露在屏幕内的宽度
     const drag = { pointerId: null, startX: 0, startY: 0, originX: 0, originY: 0, moved: false };
     let position = defaultPosition();
     let tipTimer = 0;
+    let collapseTimer = 0;
+    let collapsed = false;
+    let hover = false;
+
+    // 鼠标移入展开，移出后稍等再收起
+    host.addEventListener("pointerenter", (event) => {
+      if (event.pointerType === "mouse") {
+        hover = true;
+        expand();
+      }
+    });
+    host.addEventListener("pointerleave", (event) => {
+      if (event.pointerType === "mouse") {
+        hover = false;
+        scheduleCollapse(600);
+      }
+    });
+    ball.addEventListener("focus", expand);
+    ball.addEventListener("blur", () => scheduleCollapse(600));
 
     ball.addEventListener("pointerdown", (event) => {
+      // 触屏上点露出的边缘只负责展开，不触发翻译
+      if (collapsed && event.pointerType !== "mouse") {
+        expand();
+        scheduleCollapse(3000);
+        event.preventDefault();
+        return;
+      }
       drag.pointerId = event.pointerId;
       drag.startX = event.clientX;
       drag.startY = event.clientY;
@@ -1334,6 +1365,7 @@
       } else {
         toggleTranslation();
       }
+      scheduleCollapse(event.pointerType === "mouse" ? 800 : 3000);
     });
 
     ball.addEventListener("pointercancel", () => {
@@ -1358,11 +1390,51 @@
       tip.dataset.side = position.x + size / 2 < window.innerWidth / 2 ? "right" : "left";
     }
 
+    function dockedSide() {
+      if (position.x <= edge + 1) {
+        return "left";
+      }
+      if (position.x >= window.innerWidth - size - edge - 1) {
+        return "right";
+      }
+      return null;
+    }
+
+    function expand() {
+      clearTimeout(collapseTimer);
+      collapsed = false;
+      host.style.transform = "";
+      ball.dataset.collapsed = "false";
+    }
+
+    function scheduleCollapse(delay) {
+      clearTimeout(collapseTimer);
+      collapseTimer = setTimeout(applyCollapse, delay);
+    }
+
+    // 靠边且没有交互时，把按钮移到屏幕外，只露出 peek 宽度
+    function applyCollapse() {
+      const side = dockedSide();
+      const busy = hover || drag.pointerId !== null || tip.dataset.show === "true"
+        || ball.matches(":focus-visible");
+      if (!side || busy) {
+        expand();
+        return;
+      }
+      const offset = side === "left"
+        ? -(position.x + size - peek)
+        : window.innerWidth - position.x - peek;
+      collapsed = true;
+      host.style.transform = `translateX(${Math.round(offset)}px)`;
+      ball.dataset.collapsed = "true";
+    }
+
     function snapAndSave() {
       const snapX = position.x + size / 2 < window.innerWidth / 2
         ? edge
         : Math.max(edge, window.innerWidth - size - edge);
       setPosition({ x: snapX, y: position.y });
+      scheduleCollapse(800);
       setLocal({ [POSITION_KEY]: position }).catch(() => undefined);
     }
 
@@ -1386,8 +1458,10 @@
       clearTimeout(tipTimer);
       tip.textContent = message;
       tip.dataset.show = "true";
+      expand();
       tipTimer = setTimeout(() => {
         tip.dataset.show = "false";
+        scheduleCollapse(400);
       }, duration);
     }
 
@@ -1401,16 +1475,21 @@
         const saved = items[POSITION_KEY];
         if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) {
           setPosition(saved);
+          scheduleCollapse(1500);
           return;
         }
       } catch {
         // 存储不可用时使用默认位置
       }
       setPosition(defaultPosition());
+      scheduleCollapse(1500);
     }
 
     function keepInBounds() {
       setPosition(position);
+      if (collapsed) {
+        applyCollapse();
+      }
     }
 
     return { setMode, showTip, setVisible, restorePosition, keepInBounds };
