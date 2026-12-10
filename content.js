@@ -1295,6 +1295,16 @@
     whenDomReady(() => (document.body || document.documentElement).appendChild(host));
     ui.restorePosition();
     window.addEventListener("resize", ui.keepInBounds, { passive: true });
+    // 滚动条出现/消失不会触发 resize，用 ResizeObserver 兜底
+    if (typeof ResizeObserver === "function") {
+      whenDomReady(() => {
+        try {
+          new ResizeObserver(() => ui.keepInBounds()).observe(document.documentElement);
+        } catch {
+          // 忽略
+        }
+      });
+    }
   }
 
   function createFloatingController(host, ball, tip) {
@@ -1307,6 +1317,18 @@
     let collapseTimer = 0;
     let collapsed = false;
     let hover = false;
+    let lastWidth = window.innerWidth;
+
+    // 视口尺寸要扣掉页面滚动条，否则靠右收起时会被滚动条盖住
+    function viewWidth() {
+      const cw = document.documentElement?.clientWidth || 0;
+      return cw > 0 ? Math.min(cw, window.innerWidth) : window.innerWidth;
+    }
+
+    function viewHeight() {
+      const ch = document.documentElement?.clientHeight || 0;
+      return ch > 0 ? Math.min(ch, window.innerHeight) : window.innerHeight;
+    }
 
     // 鼠标移入展开，移出后稍等再收起
     host.addEventListener("pointerenter", (event) => {
@@ -1375,26 +1397,26 @@
 
     function defaultPosition() {
       return {
-        x: Math.max(edge, window.innerWidth - size - edge),
-        y: Math.max(edge, window.innerHeight - size - 120)
+        x: Math.max(edge, viewWidth() - size - edge),
+        y: Math.max(edge, viewHeight() - size - 120)
       };
     }
 
     function setPosition(next) {
       position = {
-        x: Math.min(Math.max(edge, next.x), Math.max(edge, window.innerWidth - size - edge)),
-        y: Math.min(Math.max(edge, next.y), Math.max(edge, window.innerHeight - size - edge))
+        x: Math.min(Math.max(edge, next.x), Math.max(edge, viewWidth() - size - edge)),
+        y: Math.min(Math.max(edge, next.y), Math.max(edge, viewHeight() - size - edge))
       };
       host.style.left = `${Math.round(position.x)}px`;
       host.style.top = `${Math.round(position.y)}px`;
-      tip.dataset.side = position.x + size / 2 < window.innerWidth / 2 ? "right" : "left";
+      tip.dataset.side = position.x + size / 2 < viewWidth() / 2 ? "right" : "left";
     }
 
     function dockedSide() {
       if (position.x <= edge + 1) {
         return "left";
       }
-      if (position.x >= window.innerWidth - size - edge - 1) {
+      if (position.x >= viewWidth() - size - edge - 1) {
         return "right";
       }
       return null;
@@ -1423,16 +1445,16 @@
       }
       const offset = side === "left"
         ? -(position.x + size - peek)
-        : window.innerWidth - position.x - peek;
+        : viewWidth() - position.x - peek;
       collapsed = true;
       host.style.transform = `translateX(${Math.round(offset)}px)`;
       ball.dataset.collapsed = "true";
     }
 
     function snapAndSave() {
-      const snapX = position.x + size / 2 < window.innerWidth / 2
+      const snapX = position.x + size / 2 < viewWidth() / 2
         ? edge
-        : Math.max(edge, window.innerWidth - size - edge);
+        : Math.max(edge, viewWidth() - size - edge);
       setPosition({ x: snapX, y: position.y });
       scheduleCollapse(800);
       setLocal({ [POSITION_KEY]: position }).catch(() => undefined);
@@ -1486,7 +1508,13 @@
     }
 
     function keepInBounds() {
-      setPosition(position);
+      if (drag.pointerId !== null) {
+        return;
+      }
+      // 按钮总是吸附在左右边缘，视口宽度变化后重新贴边
+      const rightDocked = position.x + size / 2 >= lastWidth / 2;
+      lastWidth = viewWidth();
+      setPosition({ x: rightDocked ? lastWidth - size - edge : edge, y: position.y });
       if (collapsed) {
         applyCollapse();
       }

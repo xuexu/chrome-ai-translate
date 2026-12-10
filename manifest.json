@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "AI 网页翻译",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "使用可配置 AI 服务原位翻译网页可见文本。",
   "permissions": [
     "storage",
