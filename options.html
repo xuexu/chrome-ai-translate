@@ -58,7 +58,7 @@
 
         <label class="field">
           <span>BaseURL</span>
-          <input id="baseUrl" name="baseUrl" type="url" placeholder="支持 OpenAI / Anthropic 格式，OpenAI 建议以 /v1 结尾">
+          <input id="baseUrl" name="baseUrl" type="url" placeholder="必填，例如 https://api.openai.com/v1 或 https://api.anthropic.com">
         </label>
 
         <label class="field">
@@ -88,6 +88,16 @@
           <button id="testButton" type="button">测试连接</button>
           <button id="resetButton" type="button">恢复当前配置为默认值</button>
         </div>
+
+        <section class="profile-panel" aria-label="通用设置">
+          <label class="checkbox">
+            <input id="showButtonDefault" type="checkbox">
+            <span>在所有网站默认显示悬浮翻译按钮（可在扩展弹窗里按站点单独开关）</span>
+          </label>
+          <div class="profile-actions">
+            <button id="clearCacheButton" type="button">清空翻译缓存</button>
+          </div>
+        </section>
 
         <output id="status" class="status" aria-live="polite"></output>
       </form>

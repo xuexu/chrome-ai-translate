@@ -221,3 +221,19 @@ button.danger:hover {
     width: 100%;
   }
 }
+
+.checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 12px;
+  font-weight: 700;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.checkbox input {
+  margin-top: 3px;
+  width: 16px;
+  height: 16px;
+}

@@ -8,7 +8,7 @@ const MAX_CONCURRENCY = 12;
 
 const DEFAULT_CONFIG = {
   provider: "openai",
-  baseUrl: "https://api-xjp.1314510.xyz/v1",
+  baseUrl: "",
   apiKey: "",
   model: "gpt-5.4-mini",
   concurrency: DEFAULT_CONCURRENCY,
@@ -88,6 +88,35 @@ async function init() {
   });
 
   testButton.addEventListener("click", testConnection);
+  setupGlobalUiOptions();
+}
+
+const SITE_RULES_KEY = "aitrans_site_rules";
+
+async function setupGlobalUiOptions() {
+  const showDefault = document.querySelector("#showButtonDefault");
+  const clearCacheButton = document.querySelector("#clearCacheButton");
+
+  const items = await getLocal(SITE_RULES_KEY);
+  showDefault.checked = items[SITE_RULES_KEY]?.showButtonDefault !== false;
+
+  showDefault.addEventListener("change", async () => {
+    const current = (await getLocal(SITE_RULES_KEY))[SITE_RULES_KEY] || {};
+    await setLocal({ [SITE_RULES_KEY]: { ...current, showButtonDefault: showDefault.checked } });
+    setStatus(showDefault.checked ? "所有网站默认显示悬浮球（可在弹窗里按站点隐藏）。" : "默认隐藏悬浮球，只在弹窗里勾选过的网站显示。", "success");
+  });
+
+  clearCacheButton.addEventListener("click", async () => {
+    try {
+      const response = await sendRuntimeMessage({ type: "AITRANS_CLEAR_CACHE" });
+      if (!response?.ok) {
+        throw new Error(response?.error?.message || "清空失败。");
+      }
+      setStatus("翻译缓存已清空。", "success");
+    } catch (error) {
+      setStatus(error.message, "error");
+    }
+  });
 }
 
 function populateLanguageSelects() {

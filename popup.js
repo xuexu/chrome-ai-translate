@@ -25,6 +25,63 @@ function init() {
   });
 
   refreshStatus();
+  setupSiteRules();
+}
+
+const SITE_RULES_KEY = "aitrans_site_rules";
+
+async function setupSiteRules() {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (!tab?.url || !canInject(tab.url)) {
+    return;
+  }
+
+  const host = new URL(tab.url).hostname;
+  const section = document.querySelector("#siteSection");
+  const showBox = document.querySelector("#siteShowButton");
+  const autoBox = document.querySelector("#siteAutoTranslate");
+  document.querySelector("#siteHost").textContent = host;
+  section.hidden = false;
+
+  const rules = await readRules();
+  showBox.checked = rules.showButtonDefault ? !rules.hideButton.includes(host) : rules.showButton.includes(host);
+  autoBox.checked = rules.autoTranslate.includes(host);
+
+  showBox.addEventListener("change", async () => {
+    const next = await readRules();
+    const listName = next.showButtonDefault ? "hideButton" : "showButton";
+    const shouldInclude = next.showButtonDefault ? !showBox.checked : showBox.checked;
+    next[listName] = toggleInList(next[listName], host, shouldInclude);
+    await chrome.storage.local.set({ [SITE_RULES_KEY]: next });
+  });
+
+  autoBox.addEventListener("change", async () => {
+    const next = await readRules();
+    next.autoTranslate = toggleInList(next.autoTranslate, host, autoBox.checked);
+    await chrome.storage.local.set({ [SITE_RULES_KEY]: next });
+  });
+}
+
+async function readRules() {
+  const items = await chrome.storage.local.get(SITE_RULES_KEY);
+  const raw = items[SITE_RULES_KEY] || {};
+  return {
+    ...raw,
+    showButtonDefault: raw.showButtonDefault !== false,
+    hideButton: Array.isArray(raw.hideButton) ? raw.hideButton : [],
+    showButton: Array.isArray(raw.showButton) ? raw.showButton : [],
+    autoTranslate: Array.isArray(raw.autoTranslate) ? raw.autoTranslate : []
+  };
+}
+
+function toggleInList(list, value, include) {
+  const set = new Set(list);
+  if (include) {
+    set.add(value);
+  } else {
+    set.delete(value);
+  }
+  return Array.from(set);
 }
 
 async function refreshStatus() {
@@ -53,7 +110,7 @@ async function sendToActiveTab(message) {
     }
 
     await chrome.scripting.executeScript({
-      target: { tabId: tab.id },
+      target: { tabId: tab.id, allFrames: true },
       files: ["content.js"]
     });
 
@@ -63,7 +120,7 @@ async function sendToActiveTab(message) {
 
 function sendTabMessage(tabId, message) {
   return new Promise((resolve, reject) => {
-    chrome.tabs.sendMessage(tabId, message, (response) => {
+    chrome.tabs.sendMessage(tabId, message, { frameId: 0 }, (response) => {
       const error = chrome.runtime.lastError;
       if (error) {
         reject(new Error(error.message));

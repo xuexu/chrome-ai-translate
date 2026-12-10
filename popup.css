@@ -66,3 +66,29 @@ button.primary {
   background: var(--accent);
   color: #ffffff;
 }
+
+.site {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #ffffff;
+}
+
+.site-host {
+  margin: 0 0 8px;
+  font-weight: 850;
+  word-break: break-all;
+}
+
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.86rem;
+  cursor: pointer;
+}
+
+.checkbox + .checkbox {
+  margin-top: 6px;
+}
